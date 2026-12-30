@@ -1,2 +1,4 @@
 # devbin
-~/dev/bin 
+~/dev/bin
+~/dev/screencasts
+~/dev/public 
