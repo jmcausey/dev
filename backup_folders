@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# Ensure the archives directory exists
+mkdir -p archives
+
+# Get current timestamp
+TIMESTAMP=$(date +%s)
+
+# Loop through all items in the current directory
+for dir in */; do
+    # Remove trailing slash for cleaner handling
+    dir_name="${dir%/}"
+    
+    # Skip the 'archives' folder
+    if [ "$dir_name" = "archives" ]; then
+        continue
+    fi
+    
+    echo "Archiving: $dir_name..."
+    tar -czvf "archives/${dir_name}_${TIMESTAMP}.tar.gz" "$dir/"
+done
+
+echo "All folders successfully archived!"

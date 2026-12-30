@@ -1,0 +1,10 @@
+#!/bin/sh
+
+# Select license
+
+# Copy license to all LICENCE files in directory
+
+for d in */; do                                                                                      !10115
+  [ -f "${d}LICENSE" ] && xclip -o -selection clipboard > "${d}LICENSE"
+done
+
