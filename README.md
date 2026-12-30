@@ -1,2 +1,4 @@
 # devbin
-~/dev/bin 
+~/dev
+    - bin/
+    - screenshots/
