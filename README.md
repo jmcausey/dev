@@ -1,92 +1,127 @@
-# ~/dev
+# dev
 
-A front-end dashboard that brings together services within ~/dev
+A local dashboard for the applications and services in `~/dev`.
+
+The dashboard provides a single web interface for viewing and opening those services. It does not replace them: each application remains responsible for its own data, database, collection jobs, schedulers, and API.
 
 ## Architecture
 
-~/dev is the presentation layer. The existing applications remain responsible for their own databases, 
-schedulers, scraping, weather collection, astronomy collection, and APIs.
+The `dev/` dashboard runs as a Flask application on port `5000`.
 
-There are two kinds of service URLs:
+It uses two kinds of service URLs:
 
-- `*_SERVICE_URL` — used by the localsonly container to call a service.
-- `*_PUBLIC_URL` — used by the browser for service pages embedded in the dashboard.
+- `*_SERVICE_URL` — addresses the dashboard uses for server-side requests between containers.
+- `*_PUBLIC_URL` — addresses the user's browser uses to open or embed a service.
 
-For Docker Compose, service URLs can use container DNS names while public URLs use the host-facing addresses.
+Inside Docker, service URLs should use container DNS names. Public URLs should use addresses reachable from the browser, usually host ports on `localhost`.
 
-## Environment
+## Connected services
 
-- `CL_SERVICE_URL` — default `http://cl:5001`
-- `WEATHER_SERVICE_URL` — default `http://weather:5002`
-- `ASTRONOMY_SERVICE_URL` — default `http://astronomy:5003`
-- `CL_PUBLIC_URL` — defaults to `CL_SERVICE_URL`
-- `WEATHER_PUBLIC_URL` — defaults to `WEATHER_SERVICE_URL`
-- `ASTRONOMY_PUBLIC_URL` — defaults to `ASTRONOMY_SERVICE_URL`
-- `FLASK_SECRET_KEY` — session secret for localsonly
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Google OAuth credentials owned by localsonly
-- `SSO_SECRET` — shared signing secret used for the short-lived CL SSO handoff
+The dashboard currently has routes for:
 
-For a browser accessing the services through localhost:
+- Weather: current conditions, forecast, historical data, and control panel.
+- Astronomy: overview, APOD, historical data, and control panel.
+- Local listings (CL): listings and control panel, with Google sign-in and a signed SSO handoff.
+- Facebook/Meta: overview and control panel pages.
 
-```yaml
-environment:
-  CL_SERVICE_URL: http://cl:5001
-  WEATHER_SERVICE_URL: http://weather:5002
-  ASTRONOMY_SERVICE_URL: http://astronomy:5003
-  CL_PUBLIC_URL: http://localhost:5001
-  WEATHER_PUBLIC_URL: http://localhost:5002
-  ASTRONOMY_PUBLIC_URL: http://localhost:5003
-```
+The Meta service URL is currently used to build browser-facing links; `META_SERVICE_URL` is configured but is not currently used for server-side requests.
 
-## Run
+## Configuration
 
-```bash
-docker build -t localsonly .
-docker run -p 5000:5000 localsonly
-```
+The application reads these environment variables:
 
-Then open `http://localhost:5000`.
+| Variable | Purpose |
+| --- | --- |
+| `CL_SERVICE_URL` | Internal CL service address. |
+| `WEATHER_SERVICE_URL` | Internal weather API address. |
+| `ASTRONOMY_SERVICE_URL` | Internal astronomy service address. |
+| `META_SERVICE_URL` | Internal Meta service address (reserved; not currently used by `app.py`). |
+| `CL_PUBLIC_URL` | Browser-facing CL address; defaults to `CL_SERVICE_URL`. |
+| `WEATHER_PUBLIC_URL` | Browser-facing weather address. |
+| `ASTRONOMY_PUBLIC_URL` | Browser-facing astronomy address; defaults to `ASTRONOMY_SERVICE_URL`. |
+| `META_PUBLIC_URL` | Browser-facing Meta address. |
+| `CURRENT_LOCATION` | Optional location sent to the weather API when requesting current conditions. |
+| `FLASK_SECRET_KEY` | Flask session signing key. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth credentials for dashboard sign-in. |
+| `SSO_SECRET` | Shared signing secret for the short-lived CL SSO handoff. |
 
-## Pages
+The current Compose configuration supplies internal service addresses for the existing containers on the external `cl_shared_data` network and browser-facing addresses on localhost ports.
 
-- `/` — unified local dashboard
-- `/weather` — current Weather service - Openweathermap.org
-- `/weather/forecast` — Weather forecast
-- `/astronomy` — Astronomy service
-- `/cl` — CraigsList
-- `/health` — front-end health check
+Set secrets in a local `.env` file or the deployment environment. Do not commit OAuth credentials or production secrets. Replace the development fallback secrets before exposing the dashboard beyond a trusted local network.
 
+## Run with Docker Compose
 
-## Docker Compose
+The Compose service is named `dev` and the dashboard is available on port `5000`.
 
-The Compose file runs ~/dev on port 5000 and connects it to the existing CL, Weather, and Astronomy Docker networks.
-
-Start the front end:
+Start it with:
 
 ```bash
 docker compose up -d --build
 ```
 
-The existing service containers must already be running on the external `cl_shared_data` Docker network.
+The connected service containers must already be running and reachable on the external Docker network named `cl_shared_data`.
 
 Open:
 
-```
+```text
 http://localhost:5000
 ```
 
-~/dev talks to the services over Docker DNS:
-- `cl-web-1:5001`
-- `weather-web-1:5002`
-- `astronomy-web-1:5003`
+To check the dashboard process:
 
-???
-Google sign-in is owned by localsonly
-???
+```bash
+curl http://localhost:5000/health
+```
 
-After authentication, localsonly issues a short-lived signed SSO assertion to CL, 
-where the existing CL `users` record and blog permissions are preserved. 
-Register the Google OAuth callback at `http://localhost:5000/auth/callback` 
-(and `http://127.0.0.1:5000/auth/callback` if you use that hostname).
+The health endpoint reports whether the dashboard itself is running; it does not verify the availability of each connected service.
 
-Your browser follows the public URLs, which default to localhost ports.
+## Run without Docker
+
+Install the dependencies and start the Flask development server:
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Then open `http://localhost:5000`.
+
+For a production deployment, use the included Gunicorn command from the Dockerfile rather than Flask's development server.
+
+## Routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Main dashboard. |
+| `/weather` | Weather service page. |
+| `/forecast` | Weather forecast page. |
+| `/historical` | Weather historical-data page. |
+| `/weather/control` | Weather control panel. |
+| `/astronomy` | Astronomy service page. |
+| `/apod` | Astronomy Picture of the Day. |
+| `/astronomy/historical` | Astronomy historical-data page. |
+| `/astronomy/control` | Astronomy control panel. |
+| `/facebook` | Facebook/Meta service page. |
+| `/facebook/control` | Facebook/Meta control panel. |
+| `/listings` | Local listings; requires Google sign-in. |
+| `/listings/control` | CL control panel; requires Google sign-in. |
+| `/api/weather-metrics` | Weather values for the dashboard interface. |
+| `/health` | Dashboard health check. |
+
+## Google sign-in and CL SSO
+
+Google sign-in is handled by the `dev/` dashboard. Register this OAuth redirect URI with the Google OAuth client:
+
+```text
+http://localhost:5000/auth/callback
+```
+
+If you access the dashboard using `127.0.0.1`, register that callback URI as well:
+
+```text
+http://127.0.0.1:5000/auth/callback
+```
+
+After sign-in, the dashboard creates a signed assertion for the CL service's SSO endpoint. The CL service must be configured with the matching `SSO_SECRET` and must validate the assertion's signature and age. The existing CL user record and permissions remain managed by CL.
