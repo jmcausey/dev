@@ -1,20 +1,17 @@
-# Ignore everything by default
-/*
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.env
+.env.*
 
-# Keep this file tracked
-!.gitignore
+# Local data and generated files
+*.sqlite
+*.sqlite3
+*.db
+.ipynb_checkpoints/
+screencasts/
 
-# Allow-listed directories
-!/bin/
-!/screencasts/
-!/public/
-!/templates/
-!/static/
-
-# Allow-listed root files
-!README.md
-!Dockerfile
-!docker-compose.yml
-!LICENSE
-!app.py
-!requirements.txt
+# Keep project source and notebooks tracked
