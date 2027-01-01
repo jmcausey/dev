@@ -1,7 +1,8 @@
 services:
-  localsonly:
+  dev:
     build: .
-    container_name: localsonly
+    image: dev:latest
+    container_name: dev
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -14,10 +15,24 @@ services:
       WEATHER_PUBLIC_URL: ${WEATHER_PUBLIC_URL:-http://localhost:5002}
       ASTRONOMY_PUBLIC_URL: ${ASTRONOMY_PUBLIC_URL:-http://localhost:5003}
       META_PUBLIC_URL: ${META_PUBLIC_URL:-http://localhost:5004}
-      FLASK_SECRET_KEY: ${LOCALS_ONLY_SECRET_KEY:-localsonly-change-me}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-change-this-development-secret}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      SSO_SECRET: ${SSO_SECRET:-localsonly-sso-change-me}
+      SSO_SECRET: ${SSO_SECRET:-change-this-development-sso-secret}
+    networks:
+      - cl_shared_data
+
+  jupyter:
+    image: quay.io/jupyter/scipy-notebook:latest
+    container_name: dev-jupyter
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN in .env}
+    volumes:
+      - ./notebooks:/home/jovyan/work
     networks:
       - cl_shared_data
 
