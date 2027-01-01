@@ -6,18 +6,19 @@ services:
     ports:
       - "5000:5000"
     environment:
-      CL_SERVICE_URL: http://cl-web-1:5003
-      WEATHER_SERVICE_URL: http://weather-web-1:5001
-      ASTRONOMY_SERVICE_URL: http://astronomy-web-1:5002
-      #META_SERVICE_URL: http://meta-web-1:5004
+      CL_SERVICE_URL: http://cl-web-1:5001
+      WEATHER_SERVICE_URL: http://weather-api:5000
+      ASTRONOMY_SERVICE_URL: http://astronomy-web-1:5003
+      META_SERVICE_URL: http://meta-web-1:5004
       CL_PUBLIC_URL: ${CL_PUBLIC_URL:-http://localhost:5003}
-      WEATHER_PUBLIC_URL: ${WEATHER_PUBLIC_URL:-http://localhost:5001}
+      WEATHER_PUBLIC_URL: ${WEATHER_PUBLIC_URL:-http://127.0.0.1:5004}
       ASTRONOMY_PUBLIC_URL: ${ASTRONOMY_PUBLIC_URL:-http://localhost:5002}
-      #META_PUBLIC_URL: ${META_PUBLIC_URL:-http://localhost:5004}
+      META_PUBLIC_URL: ${META_PUBLIC_URL:-http://localhost:5005}
       FLASK_SECRET_KEY: ${LOCALS_ONLY_SECRET_KEY:-localsonly-change-me}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       SSO_SECRET: ${SSO_SECRET:-localsonly-sso-change-me}
+      CURRENT_LOCATION: ${CURRENT_LOCATION:-Athens, TX}
     networks:
       - cl_shared_data
 
