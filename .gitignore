@@ -8,6 +8,8 @@
 !/bin/
 !/screencasts/
 !/public/
+!/templates/
+!/static/
 
 # Allow-listed root files
 !README.md
