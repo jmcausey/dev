@@ -1,19 +1,24 @@
 # dev
 
-A local dashboard for the applications and services in `~/dev`.
+A local dashboard and shared analytical workspace for the applications and services in `~/dev`.
 
-The dashboard provides a single web interface for viewing and opening those services. It does not replace them: each application remains responsible for its own data, database, collection jobs, schedulers, and API.
+The Flask dashboard provides a single web interface for viewing and opening those services. JupyterLab provides a separate workspace for Python exploration, analysis, and visualization. Neither replaces the applications: each project remains responsible for its own data, database, collection jobs, schedulers, and API.
 
 ## Architecture
 
-The `dev/` dashboard runs as a Flask application on port `5000`.
+The stack has two independent containers:
 
-It uses two kinds of service URLs:
+- **dev** — Flask dashboard on port `5000`.
+- **dev-jupyter** — JupyterLab on port `8888`, available only through the local machine by default.
+
+The dashboard uses two kinds of service URLs:
 
 - `*_SERVICE_URL` — addresses the dashboard uses for server-side requests between containers.
 - `*_PUBLIC_URL` — addresses the user's browser uses to open or embed a service.
 
 Inside Docker, service URLs should use container DNS names. Public URLs should use addresses reachable from the browser, usually host ports on `localhost`.
+
+JupyterLab joins the existing `cl_shared_data` Docker network, so notebooks can reach services on that network by their container DNS names. The notebook directory is mounted read/write; no project directories or service databases are mounted into Jupyter by default.
 
 ## Connected services
 
@@ -28,7 +33,7 @@ The Meta service URL is currently used to build browser-facing links; `META_SERV
 
 ## Configuration
 
-The application reads these environment variables:
+The dashboard reads these environment variables:
 
 | Variable | Purpose |
 | --- | --- |
@@ -44,38 +49,69 @@ The application reads these environment variables:
 | `FLASK_SECRET_KEY` | Flask session signing key. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth credentials for dashboard sign-in. |
 | `SSO_SECRET` | Shared signing secret for the short-lived CL SSO handoff. |
+| `JUPYTER_TOKEN` | Required password-like token for JupyterLab login. |
 
-The current Compose configuration supplies internal service addresses for the existing containers on the external `cl_shared_data` network and browser-facing addresses on localhost ports.
+Create a local `.env` file beside `docker-compose.yml`. Set a long, unique `JUPYTER_TOKEN`, plus the Flask, Google OAuth, and SSO values needed by your deployment. Do not commit `.env`, OAuth credentials, or production secrets. Replace all development fallback secrets before exposing the dashboard beyond a trusted local network.
 
-Set secrets in a local `.env` file or the deployment environment. Do not commit OAuth credentials or production secrets. Replace the development fallback secrets before exposing the dashboard beyond a trusted local network.
+Example minimum Jupyter setting:
+
+```dotenv
+JUPYTER_TOKEN=replace-with-a-long-random-secret
+```
 
 ## Run with Docker Compose
 
-The Compose service is named `dev` and the dashboard is available on port `5000`.
+The Compose services are named `dev` and `jupyter`; the dashboard image is `dev:latest`.
 
-Start it with:
+The existing service containers must already be running and reachable on the external Docker network named `cl_shared_data`.
+
+Start the stack:
 
 ```bash
 docker compose up -d --build
 ```
 
-The connected service containers must already be running and reachable on the external Docker network named `cl_shared_data`.
-
-Open:
+Open the dashboard:
 
 ```text
 http://localhost:5000
 ```
 
-To check the dashboard process:
+Open JupyterLab:
+
+```text
+http://localhost:8888
+```
+
+Sign in using the value of `JUPYTER_TOKEN` from your local `.env` file. Port 8888 is bound to `127.0.0.1`, so it is not directly exposed on other network interfaces. Do not change that binding or disable token authentication unless you have deliberately put an appropriate authenticated access layer in front of Jupyter.
+
+Check the dashboard process:
 
 ```bash
 curl http://localhost:5000/health
 ```
 
-The health endpoint reports whether the dashboard itself is running; it does not verify the availability of each connected service.
+The health endpoint reports whether the dashboard itself is running; it does not verify the availability of each connected service or JupyterLab.
 
-## Run without Docker
+## Jupyter workspace
+
+Notebooks are stored in the repository's `notebooks/` directory and persist across container recreation:
+
+```text
+notebooks/
+├── weather/
+├── water/
+├── astronomy/
+└── experiments/
+```
+
+Create these folders as needed. JupyterLab starts in `/home/jovyan/work`, which maps to `./notebooks` on the host.
+
+The Jupyter container shares the `cl_shared_data` network with the existing services. From a notebook, use the relevant container DNS name and internal port to call an API. For example, the weather service configured for the dashboard is reachable at `http://weather-web-1:5002` from containers on that network.
+
+The notebook container does not mount project directories or databases. Prefer accessing project data through the services' APIs. If direct file access becomes necessary, add narrowly scoped read-only mounts for the specific data directories rather than mounting the entire development tree writable.
+
+## Run the Flask dashboard without Docker
 
 Install the dependencies and start the Flask development server:
 
@@ -88,7 +124,7 @@ python app.py
 
 Then open `http://localhost:5000`.
 
-For a production deployment, use the included Gunicorn command from the Dockerfile rather than Flask's development server.
+For a production deployment, use the included Gunicorn command from the Dockerfile rather than Flask's development server. JupyterLab remains a separate Docker Compose service.
 
 ## Routes
 
