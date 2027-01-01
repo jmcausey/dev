@@ -1,17 +1,41 @@
-# Python
+# Ignore everything at the repository root by default.
+# Only explicitly allow-listed files and directories are tracked.
+/*
+
+# Always keep the ignore rules themselves
+!/.gitignore
+!/.dockerignore
+
+# Allow-listed project directories
+!/bin/
+!/screencasts/
+!/public/
+!/templates/
+!/static/
+!/notebooks/
+
+# Allow-listed root files
+!/README.md
+!/Dockerfile
+!/docker-compose.yml
+!/LICENSE
+!/app.py
+!/requirements.txt
+
+# Ignore local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Ignore Python-generated files and environments
 __pycache__/
 *.py[cod]
 *.so
 .venv/
 venv/
-.env
-.env.*
 
-# Local data and generated files
+# Ignore local databases and generated notebook state
 *.sqlite
 *.sqlite3
 *.db
 .ipynb_checkpoints/
-screencasts/
-
-# Keep project source and notebooks tracked
