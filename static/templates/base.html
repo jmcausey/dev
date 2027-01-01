@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="900">
+<title>{% block title %}Locals Only{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  .topbar nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  .live-clock{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .service-subnav{display:flex;align-items:center;gap:1rem;padding:.5rem 1rem;background:#eef5f8;border-bottom:1px solid #d7e2e8;flex-wrap:wrap;flex:0 0 auto}
+  .service-subnav a{color:#36515f;text-decoration:none;font-weight:600}
+  .service-subnav a:hover{color:#111}
+  .weather-metrics{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-left:auto}
+  .weather-badge{background:#dce9ef;color:#36515f;padding:.25rem .55rem;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}">LOCALS ONLY</a>
+  <nav>
+    <a href="{{ url_for('weather') }}">Weather</a>
+    <a href="{{ url_for('astronomy') }}">Astronomy</a>
+    <a href="{{ url_for('listings') }}">CL</a>
+    <a href="{{ url_for('facebook') }}">FB</a>
+    <span class="live-clock" id="live-clock" aria-label="Current time">--:--:-- --</span>
+    {% if current_user %}
+      <span>{{ current_user.name or current_user.email }}</span>
+      <a href="{{ url_for('google_logout') }}">Log out</a>
+    {% else %}
+      <a href="{{ url_for('google_login') }}">Login</a>
+    {% endif %}
+  </nav>
+</header>
+
+{% if request.path in ['/weather', '/forecast', '/historical', '/weather/control'] %}
+<nav class="service-subnav" aria-label="Weather navigation">
+  <a href="{{ url_for('weather') }}">Current Weather</a>
+  <a href="{{ url_for('forecast') }}">Forecast</a>
+  <a href="{{ url_for('historical') }}">Historical Data</a>
+  <a href="{{ url_for('weather_control') }}">Control Panel</a>
+  <div class="weather-metrics">
+    <span class="weather-badge"><span id="nav-location-display">--</span></span>
+    <span class="weather-badge">temp: <span id="nav-temp-display">--</span>°</span>
+    <span class="weather-badge">humidity: <span id="nav-humidity-display">--</span>%</span>
+    <span class="weather-badge">wind: <span id="nav-windspeed-display">--</span> mph</span>
+    <span class="weather-badge">dir: <span id="nav-winddir-display">--</span></span>
+  </div>
+</nav>
+{% elif request.path in ['/astronomy', '/apod', '/astronomy/historical', '/astronomy/control'] %}
+<nav class="service-subnav" aria-label="Astronomy navigation">
+  <a href="{{ url_for('astronomy') }}">Current Astronomy</a>
+  <a href="{{ url_for('apod') }}">APOD</a>
+  <a href="{{ url_for('astronomy_historical') }}">Historical Data</a>
+  <a href="{{ url_for('astronomy_control') }}">Control Panel</a>
+</nav>
+{% elif request.path in ['/listings', '/listings/control'] %}
+<nav class="service-subnav" aria-label="CL navigation">
+  <a href="{{ url_for('listings') }}">Listings</a>
+  <a href="{{ url_for('listings_control') }}">Control Panel</a>
+</nav>
+{% elif request.path in ['/facebook', '/facebook/control'] %}
+<nav class="service-subnav" aria-label="Facebook navigation">
+  <a href="{{ url_for('facebook') }}">Facebook</a>
+  <a href="{{ url_for('facebook_control') }}">Control Panel</a>
+</nav>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+<footer>Local information from CL · Weather · Astronomy</footer>
+<script>
+  function updateClock() {
+    const e = document.getElementById("live-clock");
+    if (e) e.textContent = new Date().toLocaleTimeString("en-US", {
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+    });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function getCardinalDirection(d) {
+    const a = Number(d);
+    if (isNaN(a)) return "N/A";
+    return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(a / 45) % 8];
+  }
+  async function refreshWeatherMetrics() {
+    try {
+      const r = await fetch("/api/weather-metrics");
+      if (!r.ok) throw new Error("Weather metrics request failed");
+      const d = await r.json();
+
+      const temp = document.getElementById("nav-temp-display");
+      const humidity = document.getElementById("nav-humidity-display");
+      const windspeed = document.getElementById("nav-windspeed-display");
+      const winddir = document.getElementById("nav-winddir-display");
+      const location = document.getElementById("nav-location-display");
+
+      if (temp && d.temperature != null) temp.textContent = d.temperature;
+      if (humidity && d.humidity != null) humidity.textContent = d.humidity;
+      if (windspeed && d.windspeed != null) windspeed.textContent = d.windspeed;
+      if (winddir && d.wind_degrees != null) winddir.textContent = getCardinalDirection(d.wind_degrees);
+      if (location && d.location != null) location.textContent = d.location;
+    } catch (e) {
+      console.error("Unable to refresh weather metrics:", e);
+    }
+  }
+  if (document.getElementById("nav-temp-display")) {
+    refreshWeatherMetrics();
+    setInterval(refreshWeatherMetrics, 15 * 60 * 1000);
+  }</script>
+</body>
+</html>

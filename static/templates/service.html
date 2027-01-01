@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Locals Only{% endblock %}
+{% block content %}
+<style>
+  .service-frame { height: calc(100vh - 180px); min-height: 480px; }
+</style>
+<iframe class="service-frame" src="{{ service_url }}" title="{{ title }}"></iframe>
+<script>
+  (() => {
+    const frame = document.currentScript.previousElementSibling;
+    const resize = (event) => {
+      if (event.source !== frame.contentWindow) return;
+      if (event.data?.type !== "localsonly-height") return;
+      const height = Math.max(100, Number(event.data.height) || 0);
+      frame.style.height = height + "px";
+    };
+    const requestHeight = () => {
+      try { frame.contentWindow.postMessage({type: "localsonly-request-height"}, "*"); } catch (e) {}
+    };
+    window.addEventListener("message", resize);
+    frame.addEventListener("load", requestHeight);
+    window.addEventListener("load", requestHeight);
+    setTimeout(requestHeight, 250);
+  })();
+</script>
+{% endblock %}
