@@ -1,0 +1,2 @@
+# devbin
+~/dev/bin 

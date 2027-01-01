@@ -1,8 +1,16 @@
+# Ignore everything by default
 /*
-~.gitignore
+
+# Keep this file tracked
+!.gitignore
+
+# Allow-listed directories
 !/bin/
-!/bin/**
 !/screencasts/
-!/screencasts/**
 !/public/
-!/public/**
+
+# Allow-listed root files
+!README.md
+!Dockerfile
+!docker-compose.yml
+!LICENSE
